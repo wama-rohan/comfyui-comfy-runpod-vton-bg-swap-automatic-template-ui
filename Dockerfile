@@ -28,6 +28,19 @@ ENV PATH="/root/.local/bin:/usr/local/bin:${PATH}"
 RUN mkdir -p /comfyui/models/LLM/Qwen-VL/gemma-4-E2B-it && \
     hf sync hf://buckets/wamarohan/gemma-4-E2B-it-bucket /comfyui/models/LLM/Qwen-VL/gemma-4-E2B-it
 
+# --- Template images for the person/pose reference, baked into the image.
+# Hosted on Google Drive. Plain wget won't work here -- Drive serves an
+# HTML confirmation page instead of the file for anything past a small
+# size threshold, so we use gdown, which handles that automatically.
+# Replace GDRIVE_FILE_ID with the id from your Drive share link
+# (https://drive.google.com/file/d/<THIS PART>/view?usp=sharing), and make
+# sure the file is shared as "Anyone with the link".
+RUN pip install --no-cache-dir gdown
+RUN mkdir -p /comfyui/templates && \
+    gdown "https://drive.google.com/uc?id=1-ut3qr5QU2KuM4XExaBSfsoMkcNkM6Rv" -O /tmp/Photoshoot_templates.tar.gz && \
+    tar -xzf /tmp/Photoshoot_templates.tar.gz -C /comfyui/templates && \
+    rm /tmp/Photoshoot_templates.tar.gz
+
 # download models into comfyui
 RUN BACKOFFS="10 20 30 60 90" && for i in 1 2 3 4 5; do HF_TOKEN=$HF_TOKEN comfy model download --url 'https://huggingface.co/jiangchengchengNLP/qwen3-4b-fp8-scaled/resolve/main/qwen3_4b_fp8_scaled.safetensors' --relative-path models/text_encoders --filename 'qwen3_4b_fp8_scaled.safetensors' && break; if [ $i -eq 5 ]; then echo "model-download failed after 5 attempts" >&2; exit 1; fi; SLEEP=$(echo $BACKOFFS | cut -d ' ' -f $i) && echo "model-download attempt $i failed; retrying in $SLEEP seconds" >&2; sleep $SLEEP; done
 RUN BACKOFFS="10 20 30 60 90" && for i in 1 2 3 4 5; do HF_TOKEN=$HF_TOKEN comfy model download --url 'https://huggingface.co/Comfy-Org/flux2-dev/resolve/main/split_files/vae/flux2-vae.safetensors' --relative-path models/vae --filename 'flux2-vae.safetensors' && break; if [ $i -eq 5 ]; then echo "model-download failed after 5 attempts" >&2; exit 1; fi; SLEEP=$(echo $BACKOFFS | cut -d ' ' -f $i) && echo "model-download attempt $i failed; retrying in $SLEEP seconds" >&2; sleep $SLEEP; done
