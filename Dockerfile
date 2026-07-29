@@ -6,10 +6,27 @@ FROM runpod/worker-comfyui:5.8.4-base
 ARG HF_TOKEN=""
 
 # install custom nodes into comfyui
-RUN comfy node install --exit-on-fail lanpaint@1.4.10 --mode remote || (echo "WARN: lanpaint@1.4.10 unavailable in registry, falling back to latest" >&2 && comfy node install --exit-on-fail lanpaint --mode remote)
-RUN comfy node install --exit-on-fail comfyui-inspyrenet-rembg
-RUN comfy node install --exit-on-fail comfyui-thinkingllm
-# RUN # Could not resolve custom node: CategoryTemplatePicker
+RUN git clone https://github.com/scraed/LanPaint /comfyui/custom_nodes/LanPaint
+RUN git clone https://github.com/goodguy1963/ComfyUI-ThinkingLLM.git /comfyui/custom_nodes/comfyui-thinkingllm
+RUN git clone https://github.com/john-mnz/ComfyUI-Inspyrenet-Rembg.git /comfyui/custom_nodes/ComfyUI-Inspyrenet-Rembg
+RUN pip install --no-cache-dir -r /comfyui/custom_nodes/ComfyUI-Inspyrenet-Rembg/requirements.txt
+RUN git clone https://github.com/wama-rohan/comfyui-category-template-picker.git /comfyui/custom_nodes/comfyui-category-template-picker
+
+# Upgrade transformers library so that it knows how to read gemma4 architectures
+RUN pip install --no-cache-dir --upgrade transformers accelerate
+
+# =====================================================================
+# DOWNLOAD VIA HUGGING FACE BUCKET (PUBLIC) TO Qwen-VL PATH
+# =====================================================================
+# 1. Install the Hugging Face CLI tool inside the image layer
+RUN curl -LsSf https://hf.co/cli/install.sh | bash
+
+# 2. Add both common fallback execution bins directly to the system environment path
+ENV PATH="/root/.local/bin:/usr/local/bin:${PATH}"
+
+# 3. Setup destination and sync the bucket contents using the discovered 'hf' binary path
+RUN mkdir -p /comfyui/models/LLM/Qwen-VL/gemma-4-E2B-it && \
+    hf sync hf://buckets/wamarohan/gemma-4-E2B-it-bucket /comfyui/models/LLM/Qwen-VL/gemma-4-E2B-it
 
 # download models into comfyui
 RUN BACKOFFS="10 20 30 60 90" && for i in 1 2 3 4 5; do HF_TOKEN=$HF_TOKEN comfy model download --url 'https://huggingface.co/jiangchengchengNLP/qwen3-4b-fp8-scaled/resolve/main/qwen3_4b_fp8_scaled.safetensors' --relative-path models/text_encoders --filename 'qwen3_4b_fp8_scaled.safetensors' && break; if [ $i -eq 5 ]; then echo "model-download failed after 5 attempts" >&2; exit 1; fi; SLEEP=$(echo $BACKOFFS | cut -d ' ' -f $i) && echo "model-download attempt $i failed; retrying in $SLEEP seconds" >&2; sleep $SLEEP; done
@@ -19,7 +36,3 @@ RUN BACKOFFS="10 20 30 60 90" && for i in 1 2 3 4 5; do HF_TOKEN=$HF_TOKEN comfy
 # copy all input data (like images or videos) into comfyui (uncomment and adjust if needed)
 # COPY input/ /comfyui/input/
 
-# user-provided inputs override the auto-generated placeholders above.
-RUN wget --progress=dot:giga -O '/comfyui/input/Rust T-Shirt Outfit Idea for Men | Minimal Summer Casual Look.jpg' "https://cool-anteater-319.convex.cloud/api/storage/052e99b8-8ce5-4aad-9ef6-9f819b3d82d0"
-RUN wget --progress=dot:giga -O '/comfyui/input/Use the provided face reference exactly as it is….jpg' "https://cool-anteater-319.convex.cloud/api/storage/6ced9892-16fc-4311-b9f8-5491ebdf8dd1"
-RUN wget --progress=dot:giga -O '/comfyui/input/ChatGPT Image Jul 27, 2026 at 12_02_27 PM.png' "https://cool-anteater-319.convex.cloud/api/storage/2e65e840-6bd7-4656-831f-b4b6bda72978"
