@@ -28,11 +28,8 @@ ENV PATH="/root/.local/bin:/usr/local/bin:${PATH}"
 RUN mkdir -p /comfyui/models/LLM/Qwen-VL/gemma-4-E2B-it && \
     hf buckets sync hf://buckets/wamarohan/gemma-4-E2B-it-bucket /comfyui/models/LLM/Qwen-VL/gemma-4-E2B-it
 
-
-# 4. Download photoshoot templates from HF Bucket
 RUN mkdir -p /comfyui/templates/Photoshoot_templates && \
-    hf buckets sync hf://buckets/wamarohan/gemma-4-E2B-it-bucket/Photoshoot_templates /comfyui/templates/Photoshoot_templates
-
+    hf buckets sync hf://buckets/wamarohan/photoshoot-templates /comfyui/templates/Photoshoot_templates
 RUN find /comfyui/templates/Photoshoot_templates -maxdepth 2 | sort
 
 # download models into comfyui
