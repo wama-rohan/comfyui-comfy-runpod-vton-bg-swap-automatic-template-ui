@@ -4,7 +4,7 @@ FROM runpod/worker-comfyui:5.8.4-base
 # build-time tokens for gated downloads — never baked into final image.
 # pass via: docker build --build-arg HF_TOKEN=$HF_TOKEN ...
 ARG HF_TOKEN=""
-#
+
 # install custom nodes into comfyui
 RUN git clone https://github.com/scraed/LanPaint /comfyui/custom_nodes/LanPaint
 RUN git clone https://github.com/goodguy1963/ComfyUI-ThinkingLLM.git /comfyui/custom_nodes/comfyui-thinkingllm
