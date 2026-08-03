@@ -32,9 +32,15 @@ RUN mkdir -p /comfyui/templates/Photoshoot_templates && \
     hf buckets sync hf://buckets/wamarohan/photoshoot-templates /comfyui/templates/Photoshoot_templates
 RUN find /comfyui/templates/Photoshoot_templates -maxdepth 2 | sort
 
-# download models into comfyui
-RUN BACKOFFS="10 20 30 60 90" && for i in 1 2 3 4 5; do HF_TOKEN=$HF_TOKEN comfy model download --url 'https://huggingface.co/jiangchengchengNLP/qwen3-4b-fp8-scaled/resolve/main/qwen3_4b_fp8_scaled.safetensors' --relative-path models/text_encoders --filename 'qwen3_4b_fp8_scaled.safetensors' && break; if [ $i -eq 5 ]; then echo "model-download failed after 5 attempts" >&2; exit 1; fi; SLEEP=$(echo $BACKOFFS | cut -d ' ' -f $i) && echo "model-download attempt $i failed; retrying in $SLEEP seconds" >&2; sleep $SLEEP; done
-RUN BACKOFFS="10 20 30 60 90" && for i in 1 2 3 4 5; do HF_TOKEN=$HF_TOKEN comfy model download --url 'https://huggingface.co/Comfy-Org/flux2-dev/resolve/main/split_files/vae/flux2-vae.safetensors' --relative-path models/vae --filename 'flux2-vae.safetensors' && break; if [ $i -eq 5 ]; then echo "model-download failed after 5 attempts" >&2; exit 1; fi; SLEEP=$(echo $BACKOFFS | cut -d ' ' -f $i) && echo "model-download attempt $i failed; retrying in $SLEEP seconds" >&2; sleep $SLEEP; done
-RUN BACKOFFS="10 20 30 60 90" && for i in 1 2 3 4 5; do HF_TOKEN=$HF_TOKEN comfy model download --url 'https://huggingface.co/YuCollection/FLUX.2-klein-4B-bf16/resolve/main/flux-2-klein-4b.safetensors' --relative-path models/diffusion_models --filename 'flux-2-klein-4b-bf16.safetensors' && break; if [ $i -eq 5 ]; then echo "model-download failed after 5 attempts" >&2; exit 1; fi; SLEEP=$(echo $BACKOFFS | cut -d ' ' -f $i) && echo "model-download attempt $i failed; retrying in $SLEEP seconds" >&2; sleep $SLEEP; done
+# 4. Sync Text Encoders, VAE, and Diffusion Models from HF Buckets
+RUN mkdir -p /comfyui/models/text_encoders && \
+    hf buckets sync hf://buckets/wamarohan/models-bucket/text_encoders /comfyui/models/text_encoders
+
+RUN mkdir -p /comfyui/models/vae && \
+    hf buckets sync hf://buckets/wamarohan/models-bucket/vae /comfyui/models/vae
+
+RUN mkdir -p /comfyui/models/diffusion_models && \
+    hf buckets sync hf://buckets/wamarohan/models-bucket/diffusion_models /comfyui/models/diffusion_models
+
 
 ENV PYTHONUNBUFFERED=1
